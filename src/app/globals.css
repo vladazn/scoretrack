@@ -1,0 +1,258 @@
+@import "tailwindcss";
+
+/* ------------------------------------------------------------------ *
+ * Design tokens. The sticker artwork uses exactly this palette, so the
+ * UI and the stickers always agree.
+ * ------------------------------------------------------------------ */
+@theme {
+  --color-ink: #1f2430;
+  --color-ink-soft: #4a5162;
+  --color-ink-faint: #8b92a3;
+  --color-cream: #fff8e7;
+  --color-paper: #fdfbf4;
+  --color-coral: #ff6b6b;
+  --color-tangerine: #ff9f45;
+  --color-sunshine: #ffd166;
+  --color-mint: #06d6a0;
+  --color-sky: #4cc9f0;
+  --color-blurple: #5b6cff;
+  --color-grape: #9b5de5;
+  --color-bubblegum: #ff8fcf;
+  --color-clay: #c98b5e;
+  --color-moss: #4f9d69;
+  --color-cork: #c9a27a;
+
+  --font-title: var(--font-title-face), ui-rounded, "Segoe UI", system-ui, sans-serif;
+  --font-display: var(--font-display-face), ui-rounded, "Segoe UI", system-ui, sans-serif;
+  --font-hand: var(--font-hand-face), "Bradley Hand", "Segoe Script", cursive;
+  --font-body: var(--font-body-face), ui-rounded, system-ui, -apple-system, sans-serif;
+
+  --shadow-card: 0 1px 2px rgba(31, 36, 48, 0.08), 0 6px 18px -6px rgba(31, 36, 48, 0.28);
+  --shadow-lift: 0 2px 4px rgba(31, 36, 48, 0.1), 0 18px 36px -12px rgba(31, 36, 48, 0.4);
+}
+
+/* ------------------------------------------------------------------ *
+ * Base
+ * ------------------------------------------------------------------ */
+html {
+  /* Flip-phone browsers report tiny viewports; never let the page scroll
+     sideways, whatever is inside it. */
+  overflow-x: hidden;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  font-family: var(--font-body);
+  color: var(--color-ink);
+  background: var(--color-cream);
+  min-height: 100dvh;
+  overflow-x: hidden;
+}
+
+* {
+  -webkit-tap-highlight-color: rgba(91, 108, 255, 0.15);
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-blurple);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* ------------------------------------------------------------------ *
+ * Board backgrounds
+ * ------------------------------------------------------------------ */
+.board-cork {
+  background-color: #c9a27a;
+  background-image:
+    radial-gradient(circle at 20% 30%, rgba(60, 30, 0, 0.1) 1px, transparent 1.6px),
+    radial-gradient(circle at 70% 65%, rgba(60, 30, 0, 0.08) 1px, transparent 1.6px),
+    radial-gradient(circle at 45% 85%, rgba(255, 255, 255, 0.12) 1px, transparent 1.6px),
+    radial-gradient(circle at 88% 12%, rgba(60, 30, 0, 0.07) 1px, transparent 1.6px);
+  background-size: 23px 23px, 31px 29px, 17px 19px, 41px 37px;
+}
+
+.board-paper {
+  background-color: #fdfbf4;
+  background-image:
+    linear-gradient(rgba(91, 108, 255, 0.09) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(91, 108, 255, 0.09) 1px, transparent 1px);
+  background-size: 22px 22px, 22px 22px;
+}
+
+.board-night {
+  background-color: #191d2b;
+  background-image:
+    radial-gradient(circle at 15% 20%, rgba(155, 93, 229, 0.3), transparent 45%),
+    radial-gradient(circle at 85% 70%, rgba(76, 201, 240, 0.22), transparent 42%),
+    radial-gradient(circle at 50% 100%, rgba(255, 143, 207, 0.18), transparent 50%);
+}
+
+.board-candy {
+  background-color: #ffeef7;
+  background-image: repeating-linear-gradient(
+    45deg,
+    rgba(255, 143, 207, 0.16) 0 14px,
+    transparent 14px 28px
+  );
+}
+
+/* Text on the dark board needs to flip. */
+.board-night {
+  --board-fg: #fff8e7;
+  --board-fg-soft: rgba(255, 248, 231, 0.72);
+  --board-rule: rgba(255, 248, 231, 0.22);
+}
+.board-cork,
+.board-paper,
+.board-candy {
+  --board-fg: var(--color-ink);
+  --board-fg-soft: rgba(31, 36, 48, 0.62);
+  --board-rule: rgba(31, 36, 48, 0.2);
+}
+
+/* ------------------------------------------------------------------ *
+ * Scrapbook pieces
+ * ------------------------------------------------------------------ */
+
+/* Washi tape across the top edge of a card. */
+.tape {
+  position: absolute;
+  top: -0.6rem;
+  left: 50%;
+  width: 4.5rem;
+  height: 1.3rem;
+  translate: -50% 0;
+  opacity: 0.85;
+  mix-blend-mode: multiply;
+  clip-path: polygon(0 12%, 4% 0, 100% 6%, 97% 94%, 3% 100%);
+  box-shadow: 0 1px 2px rgba(31, 36, 48, 0.18);
+}
+.tape-0 { background: repeating-linear-gradient(135deg, #ffd166 0 6px, #ffe39a 6px 12px); rotate: -3deg; }
+.tape-1 { background: repeating-linear-gradient(135deg, #4cc9f0 0 6px, #a6e7fb 6px 12px); rotate: 2.5deg; }
+.tape-2 { background: repeating-linear-gradient(135deg, #ff8fcf 0 6px, #ffc7e6 6px 12px); rotate: -1.5deg; }
+.tape-3 { background: repeating-linear-gradient(135deg, #06d6a0 0 6px, #8ef0d4 6px 12px); rotate: 4deg; }
+.tape-4 { background: repeating-linear-gradient(135deg, #ff9f45 0 6px, #ffd0a3 6px 12px); rotate: -4.5deg; }
+
+/* The ruled index card the entries are written on. */
+.index-card {
+  background-color: var(--color-paper);
+  background-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent calc(1.45rem - 1px),
+    rgba(91, 108, 255, 0.14) calc(1.45rem - 1px),
+    rgba(91, 108, 255, 0.14) 1.45rem
+  );
+  background-size: 100% 1.45rem;
+  background-position: 0 1.1rem;
+}
+
+/* Polaroid frame. */
+.polaroid {
+  background: #fff;
+  padding: 0.4rem 0.4rem 1.5rem;
+  box-shadow: var(--shadow-card);
+  border-radius: 2px;
+}
+.polaroid-sm {
+  padding: 0.25rem 0.25rem 0.9rem;
+}
+
+/* A stack of polaroids, fanned. Children are absolutely placed by index. */
+.photo-stack > * {
+  transition: rotate 180ms ease, translate 180ms ease;
+}
+@media (hover: hover) {
+  .photo-stack:hover > * {
+    rotate: 0deg;
+  }
+}
+
+/* Pressed-in pushpin for cork boards. */
+.pin::after {
+  content: "";
+  position: absolute;
+  top: -0.35rem;
+  left: 50%;
+  translate: -50% 0;
+  width: 0.85rem;
+  height: 0.85rem;
+  border-radius: 999px;
+  background: radial-gradient(circle at 35% 30%, #fff 0 18%, var(--pin-color, #ff6b6b) 20% 100%);
+  box-shadow: 0 2px 3px rgba(31, 36, 48, 0.4);
+}
+
+/* The dashed rule between the two columns. */
+.score-divider {
+  background-image: linear-gradient(
+    to bottom,
+    var(--board-rule) 0 8px,
+    transparent 8px 16px
+  );
+  background-size: 2px 16px;
+  background-repeat: repeat-y;
+  background-position: center;
+}
+
+/* ------------------------------------------------------------------ *
+ * Interaction niceties
+ * ------------------------------------------------------------------ */
+.press {
+  transition: transform 120ms ease, box-shadow 120ms ease;
+}
+.press:active {
+  transform: translateY(1px) scale(0.985);
+}
+
+@keyframes pop-in {
+  from { opacity: 0; transform: translateY(-10px) scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
+.pop-in {
+  animation: pop-in 260ms cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+}
+
+@keyframes confetti-rise {
+  from { opacity: 1; transform: translateY(0) rotate(0deg); }
+  to { opacity: 0; transform: translateY(-48px) rotate(140deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  .pop-in { animation: none; }
+}
+
+/* Hide scrollbars on the sticker rail without losing the ability to scroll. */
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* ------------------------------------------------------------------ *
+ * Very small screens (feature phones, 240px and below)
+ * ------------------------------------------------------------------ */
+/* Below this the "Add entry" label costs more room than it earns, and it
+   starts covering the column underneath it. Shrink to a plain + button. */
+@media (max-width: 379px) {
+  .fab-label {
+    display: none;
+  }
+  .fab {
+    padding-left: 0.95rem;
+    padding-right: 0.95rem;
+  }
+}
+
+@media (max-width: 300px) {
+  .tape { width: 3rem; height: 1rem; }
+  .index-card { background-image: none; }
+}

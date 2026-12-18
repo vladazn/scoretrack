@@ -1,0 +1,22 @@
+node_modules/
+.next/
+out/
+build/
+.DS_Store
+
+# local data: sqlite db + uploaded photos
+.data/
+
+# env
+.env
+.env.local
+.env*.local
+
+# generated
+next-env.d.ts
+*.tsbuildinfo
+prisma/schema.postgres.prisma
+
+# scratch
+/tmp/
+.neon

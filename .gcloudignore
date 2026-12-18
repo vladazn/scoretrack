@@ -1,0 +1,13 @@
+# Mirrors .dockerignore. Without this file `gcloud builds submit` uploads the
+# entire directory, node_modules and the local SQLite database included.
+.git
+.gitignore
+node_modules
+.next
+.data
+.env
+.env.local
+.env*.local
+npm-debug.log*
+.DS_Store
+**/*.tsbuildinfo
