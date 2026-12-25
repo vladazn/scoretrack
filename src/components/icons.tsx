@@ -108,6 +108,19 @@ export function UndoIcon(props: IconProps) {
   );
 }
 
+/**
+ * A loop most of the way round with an arrowhead where it breaks — turn a
+ * quarter clockwise. Mirror it with `scaleX(-1)` for the other direction.
+ */
+export function RotateIcon(props: IconProps) {
+  return (
+    <Sketch {...props}>
+      <path d="M18.9 8.4 Q16.6 3.8 11.3 4.4 Q4.5 5.1 4.3 11.9 Q4.3 18.6 11.3 19.6 Q16.5 20 18.7 16.3" />
+      <path d="M14 8 L19.3 8.6 L20 3.7" />
+    </Sketch>
+  );
+}
+
 /** A crossed-out circle for cancel / remove. */
 export function CloseIcon(props: IconProps) {
   return (

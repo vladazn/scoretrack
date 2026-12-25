@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { RotateIcon } from "@/components/icons";
 import { Modal } from "@/components/modal";
 import { DrawSurface, type DrawHandle } from "@/components/photo-draw";
 import { Banner, Button } from "@/components/ui";
@@ -40,6 +41,68 @@ function centred(frame: Frame, aspect: number): Box {
   return { x: (frame.w - w) / 2, y: (frame.h - w / aspect) / 2, w };
 }
 
+/** One quarter-turn button; the anticlockwise one is the same icon mirrored. */
+function TurnButton({
+  onClick,
+  disabled,
+  label,
+  mirrored = false,
+}: {
+  onClick: () => void;
+  disabled: boolean;
+  label: string;
+  mirrored?: boolean;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      aria-label={label}
+      title={label}
+      className="press grid h-9 w-9 place-items-center rounded-xl text-ink/70 hover:bg-ink/5 disabled:opacity-30"
+    >
+      <RotateIcon size={18} className={mirrored ? "-scale-x-100" : undefined} />
+    </button>
+  );
+}
+
+/**
+ * Re-renders a file at a quarter-turn and hands back an object URL for it.
+ *
+ * Turning produces a genuinely rotated picture rather than a CSS transform, so
+ * everything downstream — the crop box, the scale back up to real pixels, the
+ * drawing surface — keeps working on an image whose width really is its width.
+ * `from-image` matches what an `<img>` would have shown, which is what the
+ * crop step displays when nothing has been turned.
+ */
+async function rotatedObjectUrl(file: File, degrees: number): Promise<string> {
+  const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
+  try {
+    const quarter = ((degrees % 360) + 360) % 360;
+    const swap = quarter === 90 || quarter === 270;
+
+    const canvas = document.createElement("canvas");
+    canvas.width = swap ? bitmap.height : bitmap.width;
+    canvas.height = swap ? bitmap.width : bitmap.height;
+
+    const ctx = canvas.getContext("2d");
+    if (!ctx) throw new Error("This browser will not let us turn images.");
+    ctx.imageSmoothingQuality = "high";
+    ctx.translate(canvas.width / 2, canvas.height / 2);
+    ctx.rotate((quarter * Math.PI) / 180);
+    ctx.drawImage(bitmap, -bitmap.width / 2, -bitmap.height / 2);
+
+    const blob = await new Promise<Blob | null>((resolve) =>
+      canvas.toBlob(resolve, "image/jpeg", 0.95),
+    );
+    if (!blob) throw new Error("Could not turn that picture.");
+    return URL.createObjectURL(blob);
+  } finally {
+    bitmap.close();
+  }
+}
+
 /**
  * Walks each picked file through crop, then optionally drawing, before it is
  * uploaded. Everything happens in the browser: what leaves the device is the
@@ -71,6 +134,9 @@ export function PhotoPrepModal({
   const [drawSrc, setDrawSrc] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  /** Quarter-turns applied to the current file, always counted from upright. */
+  const [rotation, setRotation] = useState(0);
+  const [turning, setTurning] = useState(false);
 
   const imgRef = useRef<HTMLImageElement>(null);
   const drawRef = useRef<DrawHandle>(null);
@@ -79,15 +145,45 @@ export function PhotoPrepModal({
   const file = files[index];
   const [src, setSrc] = useState<string | null>(null);
 
-  // One object URL per source file, released as soon as we move off it.
+  /**
+   * One object URL per file-and-turn, released as soon as we move off it. The
+   * rotated copy is always built from the original file rather than from the
+   * last rotated one, so turning a photo right round does not stack up four
+   * rounds of JPEG loss. The previous picture stays on screen while the new
+   * one is built, which is why `src` is not cleared here.
+   */
   useEffect(() => {
     if (!file) return;
-    const url = URL.createObjectURL(file);
-    setSrc(url);
+    let url: string | null = null;
+    let cancelled = false;
+
     setBox(null);
     setError(null);
-    return () => URL.revokeObjectURL(url);
-  }, [file]);
+
+    void (async () => {
+      try {
+        const built =
+          rotation === 0 ? URL.createObjectURL(file) : await rotatedObjectUrl(file, rotation);
+        if (cancelled) {
+          URL.revokeObjectURL(built);
+          return;
+        }
+        url = built;
+        setSrc(built);
+      } catch (cause) {
+        if (!cancelled) {
+          setError(cause instanceof Error ? cause.message : "Could not turn that picture.");
+        }
+      } finally {
+        if (!cancelled) setTurning(false);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [file, rotation]);
 
   // The cropped copy only exists while the drawing step is open.
   useEffect(() => {
@@ -143,6 +239,17 @@ export function PhotoPrepModal({
     setBox(fit({ x, y, w }, frame, aspect));
   }
 
+  /**
+   * Normalised to one revolution, so the readout never climbs past 270° and
+   * "Upright" is always a single step back to zero.
+   */
+  function turn(delta: number) {
+    const next = (((rotation + delta) % 360) + 360) % 360;
+    if (next === rotation) return;
+    setTurning(true);
+    setRotation(next);
+  }
+
   function endDrag(event: React.PointerEvent) {
     if (!drag.current) return;
     event.currentTarget.releasePointerCapture?.(event.pointerId);
@@ -187,6 +294,8 @@ export function PhotoPrepModal({
       setIndex(index + 1);
       setStage("crop");
       setDrawSrc(null);
+      // Each picture starts upright; a turn applies to the one it was made on.
+      setRotation(0);
     } else {
       onDone(all);
     }
@@ -269,6 +378,35 @@ export function PhotoPrepModal({
               Drag the frame to choose what is in shot, or pull a corner to zoom it.
               {round ? " Avatars are cropped square and shown as a circle." : ""}
             </p>
+
+            <div className="flex items-center gap-1.5">
+              <span className="pl-0.5 text-xs text-ink/40">Turn</span>
+              <TurnButton
+                onClick={() => turn(-90)}
+                disabled={turning || busy}
+                label="Turn a quarter anticlockwise"
+                mirrored
+              />
+              <TurnButton
+                onClick={() => turn(90)}
+                disabled={turning || busy}
+                label="Turn a quarter clockwise"
+              />
+              {rotation !== 0 ? (
+                <button
+                  type="button"
+                  onClick={() => turn(-rotation)}
+                  disabled={turning || busy}
+                  className="press rounded-xl px-2.5 py-2 text-sm font-semibold text-ink/60 hover:bg-ink/5 disabled:opacity-30"
+                >
+                  Upright
+                </button>
+              ) : null}
+              <span className="flex-1" />
+              <span className="pr-1 text-xs tabular-nums text-ink/40">
+                {turning ? "Turning…" : `${rotation}°`}
+              </span>
+            </div>
 
             <div className="grid place-items-center rounded-2xl bg-ink/90 p-2">
               <div className="relative inline-block leading-none">

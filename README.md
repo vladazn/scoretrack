@@ -102,9 +102,32 @@ Everything happens at upload time, in the browser, in two steps:
 1. **Crop.** A fixed square frame — a real Polaroid's image window is square —
    that you drag to reposition and pull by a corner to resize. The ratio never
    changes, which is what keeps a column of cards looking like a set.
-2. **Draw.** Optional scribbling on the cropped square: brush with nine
-   colours and three widths, emoji stamps, undo, clear. Skip it by pressing
-   straight through.
+
+   A `Turn` row rotates the picture in quarter-turns before you frame it, for
+   photos that arrived sideways. Turning re-renders the picture for real rather
+   than applying a CSS transform, so everything downstream keeps working on an
+   image whose width really is its width — and it always re-renders from the
+   original file, never from the last rotated copy, so going right round does
+   not stack up four rounds of JPEG loss. Only quarter-turns: a free angle
+   would leave blank corners inside the crop frame with nothing stopping you
+   cropping them.
+2. **Draw.** Optional scribbling on the cropped square: brush in nine colours,
+   emoji stickers, undo, clear. Skip it by pressing straight through.
+
+   Three sliders, all in `src/components/photo-draw.tsx`: brush `Width`,
+   sticker `Size` and sticker `Turn`. Width and size are percentages of the
+   picture's width rather than pixel values, so a mark covers the same share of
+   the photo whatever the source resolution was — the `*_MIN_PCT` / `*_MAX_PCT`
+   / `*_DEFAULT_PCT` constants at the top of the file set the ranges, and the
+   defaults reproduce the fixed values these controls used to have.
+
+   Every setting is held between marks, so a run of stickers comes out matching
+   without re-setting anything. While a slider is being dragged a translucent
+   mark appears mid-photo to judge size and angle against the picture; it is
+   cleared on release, on blur, on a tool switch, and again inside `toBlob`, so
+   it can never be flattened into the saved JPEG. Each mark stores the numbers
+   it was placed with, so moving a slider never disturbs anything already
+   placed and undo stays honest. Nothing is editable after placement.
 
 What leaves the device is the finished square. There is no after-the-fact
 photo editor and no second rendition in storage: one upload, one object, plus
